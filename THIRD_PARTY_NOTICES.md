@@ -1,11 +1,12 @@
 # Third-party notices
 
-Parts of `mos-copywriting/Tools/` are adapted from two MIT-licensed projects.
+Parts of `mos-copywriting/` come from three MIT-licensed projects.
 
 - `ai-patterns.ts` and the "Patterns to Cut" section of `mos-copywriting/references/prose-craft-rules.md`: [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop), Copyright (c) 2026 Peter Yang
 - `hidden-chars.ts`: [guillaumemeyer/watermarks-remover](https://github.com/guillaumemeyer/watermarks-remover), Copyright (c) 2026 Guillaume Meyer and contributors
+- `mos-copywriting/references/humanizer.md`, an unedited copy of the v5.0.0 `SKILL.md`: [blader/humanizer](https://github.com/blader/humanizer), Copyright (c) 2025 Siqi Chen
 
-Both are used under this licence:
+All three are used under this licence:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
