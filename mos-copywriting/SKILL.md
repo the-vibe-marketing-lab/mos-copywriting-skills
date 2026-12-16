@@ -136,10 +136,10 @@ Scale the BRIEF depth to the copy type (a social post is a tight brief; a sales 
 **4a. Deterministic anti-slop linter (run first, on the returned draft).** Format/voice rules resist prompting, so verify them in code rather than trusting the agent's self-score:
 
 ```
-bun ~/.claude/skills/mos-copywriting/Tools/lint-copy.ts <draft-file> --surface <skool|x|linkedin|email|about|generic|spoken> --body-only
+bun ~/.claude/skills/mos-copywriting/Tools/lint-copy.ts <draft-file> --surface <article|skool|x|linkedin|email|about|generic|spoken> --body-only
 ```
 
-It checks: em-dash ≤1, staccato/anaphoric triad, thought-leadership reframe, banned hype, filler phrases, ellipses, you/because, decorative-emoji count, ALL-CAPS, and (surface=skool) markdown leakage. **Exit 1 = a hard FAIL — fix and re-run before shipping.** WARNs are judgement calls (surface them to the user, don't auto-block). If the draft isn't saved to a file yet, write it to a temp file first, or pipe via `--stdin`.
+It checks: em-dash ≤1, staccato/anaphoric triad, thought-leadership reframe, banned hype, filler phrases, ellipses, you/because, decorative-emoji count, ALL-CAPS, named AI patterns, invisible characters, and (surface=skool) markdown leakage. Use `--surface article` for blog posts and web articles (zero em-dashes, no emoji), and add `--au` for brands that write Australian or British English. **Exit 1 = a hard FAIL — fix and re-run before shipping.** WARNs are judgement calls (surface them to the user, don't auto-block). If the draft isn't saved to a file yet, write it to a temp file first, or pipe via `--stdin`.
 
 **`--surface spoken` is for script VO** (Reels/Shorts, YouTube scripts): it skips the written-only checks (em-dash, ellipses, triads, emoji, caps — oral devices are encouraged in scripts per `spoken-script-rules.md`) and keeps the universal ones (hype, filler, you/because, round-number specificity). The reframe check downgrades to WARN there: a contrarian snapback against a common belief is legitimate script structure; diagnosing the viewer is not — judge by hand.
 

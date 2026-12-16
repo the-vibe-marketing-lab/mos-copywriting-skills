@@ -28,7 +28,7 @@ Every commit is visible to community members.
 Run in order:
 1. `mos-copy-research` — 6-step research ladder + compounding Research Bank of real reader language
 2. `mos-copywriting` — writes headlines, ads, emails, landing pages, sales letters and VSLs from distilled classic frameworks
-3. `mos-proofread` — ordered single-lens QA passes, line-referenced rewrites
+3. `mos-proofread` — code checks, ordered single-lens QA passes, a saved proofed copy, optional Google Doc comments
 
 `mos-copywriting` gates on real reader language, so `mos-copy-research` is not optional for high-stakes surfaces.
 
@@ -40,5 +40,6 @@ Each skill is a flat top-level folder with a `SKILL.md` (the skill prompt) and, 
 - Skills sit at the top level of this repo; a nested skill folder is invisible to Claude Code
 - Keep README.md current when adding or renaming a skill, then re-run `setup.sh`
 - Test every skill without any private infrastructure before pushing
+- Run `bun test` after changing anything in a `Tools/` folder
 
 > **Third-party framework rule.** `mos-copywriting` draws on published works by Joseph Sugarman, Dan Kennedy, David Ogilvy, John Caples and Gary Halbert. Every `references/` file carries its own `Source:` line and the SKILL.md carries an independent-implementation notice. Do NOT add verbatim extracts or redistributable reproductions of those books.

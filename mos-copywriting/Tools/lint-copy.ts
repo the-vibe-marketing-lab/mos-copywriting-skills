@@ -14,8 +14,17 @@
  *   - surface=skool: no markdown headers/bold/tables/links
  *
  * Usage:
- *   bun lint-copy.ts <file.md> [--surface skool|x|linkedin|email|about|generic|spoken] [--json] [--body-only]
+ *   bun lint-copy.ts <file.md> [--surface article|skool|x|linkedin|email|about|generic|spoken] [--json] [--body-only] [--au]
+ *   bun lint-copy.ts <file.md> --detect        # list patterns with line numbers; no verdict, always exit 0
+ *   bun lint-copy.ts <file.md> --fix-hidden    # strip invisible characters in place, then lint
  *   cat draft.txt | bun lint-copy.ts --stdin --surface skool
+ *
+ * surface=article (SEO blog post or web article): zero em-dashes, no ellipses, no emoji, and no
+ *   talking about keyword or competitor research. Markdown is fine; acronyms are not "caps".
+ *
+ * Named AI patterns (ai-patterns.ts) run on every written surface, not on spoken scripts.
+ * Invisible characters (hidden-chars.ts) are checked on every surface.
+ * --au also fails US spellings, for brands that write Australian or British English.
  *
  * surface=spoken (script VO read aloud — see references/spoken-script-rules.md):
  *   SKIPS written-only checks (em_dash, ellipses, staccato/anaphoric triad, emoji, caps)
@@ -37,8 +46,15 @@
  * --final: surface=lesson only — suppresses the "Next up:" WARN for a course's final lesson.
  */
 
+import { hcClean, hcDecideAll, hcHex, hcLabel } from "./hidden-chars.ts";
+import {
+  PHRASE_PATTERNS, SEO_MACHINERY, SHAPE_PATTERNS, US_SPELLING, US_SPELLING_OK,
+  colonReveal, type PhrasePattern,
+} from "./ai-patterns.ts";
+
 type Status = "PASS" | "FAIL" | "WARN";
-interface Check { name: string; status: Status; detail: string; }
+interface Hit { line: number; text: string; match: string; }
+interface Check { name: string; status: Status; detail: string; fix?: string; hits?: Hit[]; }
 
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
@@ -49,17 +65,31 @@ const surface = opt("--surface", "skool").toLowerCase();
 const spoken = surface === "spoken" || surface === "script";
 const asJson = flag("--json");
 const bodyOnly = flag("--body-only");
+const article = surface === "article";
+const auSpelling = flag("--au");
+const detectMode = flag("--detect");
+const fixHidden = flag("--fix-hidden");
 const finalLesson = flag("--final"); // surface=lesson only: suppress "Next up:" WARN for a course finale
 
 // ---- load text -------------------------------------------------------------
 let text = "";
+let sourceName = "stdin";
 if (flag("--stdin")) {
   text = await Bun.stdin.text();
 } else {
   const file = args.find(a => !a.startsWith("--") && a !== opt("--surface", "skool"));
   if (!file) { console.error("Provide a file path or --stdin"); process.exit(2); }
   text = await Bun.file(file).text();
+  sourceName = file;
 }
+
+if (fixHidden) {
+  if (sourceName === "stdin") { console.error("--fix-hidden rewrites a file, so it needs a path, not --stdin"); process.exit(2); }
+  const res = hcClean(text);
+  if (res.removed || res.replaced) { await Bun.write(sourceName, res.out); text = res.out; }
+  console.error(`  hidden characters: ${res.removed} stripped, ${res.replaced} space(s) normalised in ${sourceName}`);
+}
+text = text.replace(/\r\n/g, "\n");
 
 // Strip frontmatter + posting-notes tail when asked, so we lint the POST, not the metadata.
 let body = text;
@@ -101,17 +131,65 @@ const checks: Check[] = [];
 const add = (name: string, status: Status, detail: string) => checks.push({ name, status, detail });
 const lc = body.toLowerCase();
 
+// ---- line scanning ---------------------------------------------------------
+// Line numbers match the original file, even after frontmatter is stripped.
+const lineOffset = (text.slice(0, Math.max(0, text.indexOf(body))).match(/\n/g) || []).length;
+let inFence = false;
+const lines = body.split("\n").map((raw, i) => {
+  const marker = /^\s*```/.test(raw);
+  if (marker) inFence = !inFence;
+  return {
+    n: i + 1 + lineOffset,
+    raw,
+    plain: raw.replace(/[\u2018\u2019]/g, "'"),
+    code: marker || inFence,
+    prose: !/^\s*(#{1,6}\s|\||>|[-*+]\s|\d+\.\s|$)/.test(raw),
+  };
+});
+const scan = (find: (line: typeof lines[number]) => string[]): Hit[] =>
+  lines.filter(l => !l.code).flatMap(l => find(l).map(match => ({ line: l.n, text: l.raw.trim(), match })));
+const scanPhrases = (list: string[], wholeWord = false): Hit[] =>
+  scan(l => list.filter(p => wholeWord
+    ? new RegExp(`\\b${p}\\b`, "i").test(l.plain)
+    : l.plain.toLowerCase().includes(p)));
+const scanRegex = (re: RegExp): Hit[] => scan(l => { const m = l.plain.match(re); return m ? [m[0].trim()] : []; });
+const unique = (hits: Hit[]) => [...new Set(hits.map(h => h.match))].join(", ");
+const addHits = (name: string, status: Status, fix: string, hits: Hit[]) =>
+  checks.push({ name, status: hits.length ? status : "PASS", detail: hits.length ? `${unique(hits)} (${fix})` : "none", fix, hits });
+const addPattern = (p: PhrasePattern) => addHits(p.name, p.status, p.fix, scanPhrases(p.phrases, p.wholeWord));
+/** Attach line numbers to the check just added, so --detect can quote them. */
+const locate = (fix: string, hits: Hit[]) => {
+  const last = checks[checks.length - 1];
+  if (last.status !== "PASS") Object.assign(last, { fix, hits });
+};
+
+// ---- 0. invisible characters (every surface) -------------------------------
+const hidden: Hit[] = [];
+const oddSpaces: Hit[] = [];
+for (const l of lines) {
+  if (l.code) continue;
+  const found = hcDecideAll(Array.from(l.raw).map(c => c.codePointAt(0)!));
+  const shown = found.map(d => d.kind === null ? String.fromCodePoint(d.cp) : `«${hcHex(d.cp)}»`).join("").trim();
+  for (const d of found) if (d.kind !== null)
+    (d.kind === "space" ? oddSpaces : hidden).push({ line: l.n, text: shown, match: hcLabel(d.cp) });
+}
+addHits("hidden_chars", "FAIL", "re-run with --fix-hidden", hidden);
+addHits("odd_spaces", "WARN", "paste residue; --fix-hidden makes them plain spaces", oddSpaces);
+
 // ---- 1. em-dash (written only — punctuation is invisible when spoken) ------
 if (!spoken) {
+  const emMax = article ? 0 : 1;
   const emDashes = (body.match(/—/g) || []).length;
-  add("em_dash", emDashes <= 1 ? "PASS" : "FAIL",
-    emDashes <= 1 ? `${emDashes} em-dash (≤1 ok)` : `${emDashes} em-dashes — restructure all but at most one into full stops/colons (never hyphens)`);
+  add("em_dash", emDashes <= emMax ? "PASS" : "FAIL",
+    emDashes <= emMax ? `${emDashes} em-dash (≤${emMax} ok)` : `${emDashes} em-dash(es), limit ${emMax} — restructure into full stops/colons (never hyphens)`);
+  locate("use a full stop, colon, comma or brackets", scanRegex(/—/));
 }
 
 // ---- 2. ellipses in body (written only — in scripts they're delivery cues) --
 if (!spoken) {
   const ellipses = (body.match(/\.\.\.|…/g) || []).length;
-  add("ellipses", ellipses === 0 ? "PASS" : "WARN", ellipses === 0 ? "none" : `${ellipses} ellipsis — trailing/uncertain tone; cut unless quoted speech`);
+  add("ellipses", ellipses === 0 ? "PASS" : article ? "FAIL" : "WARN", ellipses === 0 ? "none" : `${ellipses} ellipsis — trailing/uncertain tone; cut unless quoted speech`);
+  locate("end the sentence", scanRegex(/\.\.\.|…/));
 }
 
 // ---- 3. staccato triad (written only — spoken word WANTS rhythmic repeats) --
@@ -140,13 +218,19 @@ add("tl_reframe", reframeHit ? (spoken ? "WARN" : "FAIL") : "PASS",
       : `reframe-pronouncement: "${reframeHit[0]}" — friend-not-guru: cut it, hand over value instead`)
     : "none");
 
+locate("cut the reframe and state the claim", REFRAME.flatMap(scanRegex));
+
 // ---- 6. banned hype --------------------------------------------------------
-const bannedHits = BANNED.filter(w => lc.includes(w));
+const bannedHits = BANNED.filter(w => scanPhrases([w]).length);
 add("banned_hype", bannedHits.length ? "FAIL" : "PASS", bannedHits.length ? `found: ${bannedHits.join(", ")}` : "none");
 
+locate("replace with a specific, checkable claim", scanPhrases(BANNED));
+
 // ---- 7. filler phrases -----------------------------------------------------
-const fillerHits = FILLER.filter(w => lc.includes(w));
+const fillerHits = FILLER.filter(w => scanPhrases([w]).length);
 add("filler", fillerHits.length ? "FAIL" : "PASS", fillerHits.length ? `found: ${fillerHits.join(", ")}` : "none");
+
+locate("delete the phrase and make the point", scanPhrases(FILLER));
 
 // ---- 8. you / because ------------------------------------------------------
 add("you_present", /\byou\b|\byou'?(re|ll|ve|d)\b|\byour\b/i.test(body) ? "PASS" : "WARN",
@@ -162,12 +246,13 @@ if (!spoken) {
   const stripped = body.replace(/[0-9#*]️?⃣/g, "").replace(STRUCTURAL, "");
   const emoji = (stripped.match(/\p{Extended_Pictographic}/gu) || []).filter(e => e !== "️");
   const decN = emoji.length;
-  add("decorative_emoji", decN <= 2 ? "PASS" : "WARN",
-    `${decN} decorative emoji (≤2 ok; functional keycaps + ✅🎁⚠️👉🔸 excluded)${decN > 2 ? ` → ${emoji.join(" ")}` : ""}`);
+  const emojiMax = article ? 0 : 2;
+  add("decorative_emoji", decN <= emojiMax ? "PASS" : "WARN",
+    `${decN} decorative emoji (≤${emojiMax} ok; functional keycaps + ✅🎁⚠️👉🔸 excluded)${decN > emojiMax ? ` → ${emoji.join(" ")}` : ""}`);
 }
 
 // ---- 10. ALL-CAPS emphasis (written only — caps in scripts are overlay/delivery cues) --
-if (!spoken) {
+if (!spoken && !article) {
   const caps = [...new Set((body.match(/\b[A-Z]{3,}\b/g) || []))]
     .filter(w => !["FREE", "PAI", "SOP", "SOPS", "CTA", "DM", "DMS", "SEO", "VSL", "AI", "USP", "USA", "USD", "AUD", "UK", "FAQ", "TVML", "RDG", "CC", "WSL", "CLI", "TELOS"].includes(w));
   add("caps_emphasis", caps.length === 0 ? "PASS" : "WARN", caps.length ? `caps for emphasis: ${caps.join(", ")} (FREE + acronyms allowed)` : "none");
@@ -196,6 +281,20 @@ const roundUniq = [...new Set(roundHits)];
 add("round_number", roundUniq.length === 0 ? "PASS" : "WARN",
   roundUniq.length === 0 ? "figures read as specific"
     : `round figure(s): ${roundUniq.join(", ")} — specificity = credibility (Schwartz); use a precise number or a range ($5,000 → $4,847 or $4,500–$5,500)`);
+
+// ---- named AI patterns (written only) --------------------------------------
+if (!spoken) {
+  PHRASE_PATTERNS.forEach(addPattern);
+  for (const p of SHAPE_PATTERNS) addHits(p.name, "WARN", p.fix, scanRegex(p.re));
+  addHits("colon_reveal", "WARN", "write it as a plain sentence; keep colons for lists, labels and quotes",
+    scan(l => { const hit = l.prose ? colonReveal(l.plain) : null; return hit ? [hit] : []; }));
+}
+if (article) {
+  addPattern(SEO_MACHINERY);
+  addHits("internal_notes", "FAIL", "[[wikilinks]] are broken text on a website; link the public page or delete", scanRegex(/\[\[[^\]]+\]\]/));
+}
+if (auSpelling) addHits("au_spelling", "FAIL", "use -ise / -our / -re / -ence",
+  scan(l => (l.plain.replace(/\]\([^)]*\)/g, "]").match(US_SPELLING) || []).filter(w => !US_SPELLING_OK.test(w))));
 
 // ---- 12. surface = skool: no markdown --------------------------------------
 if (surface === "skool") {
@@ -319,6 +418,20 @@ if (surface === "lesson") {
 // ---- report ----------------------------------------------------------------
 const fails = checks.filter(c => c.status === "FAIL");
 const warns = checks.filter(c => c.status === "WARN");
+
+if (detectMode) {
+  // Names patterns the reader can check for themselves. No score, no rewrite, no claim about who wrote it.
+  const flagged = checks.filter(c => c.status !== "PASS");
+  console.log(`\n# Pattern check: ${sourceName}\n`);
+  let n = 0;
+  for (const c of flagged) for (const h of c.hits ?? []) {
+    console.log(`${++n}. ${c.name}, line ${h.line}\n   "${h.text.length > 160 ? h.text.slice(0, 157) + "..." : h.text}"\n   match: ${h.match}\n   fix: ${c.fix}\n`);
+  }
+  const whole = flagged.filter(c => !c.hits?.length);
+  if (whole.length) console.log(`Whole piece:\n${whole.map(c => `  - ${c.name}: ${c.detail}`).join("\n")}\n`);
+  console.log(flagged.length ? "These are named patterns, not proof of who or what wrote the text." : "No named patterns found.");
+  process.exit(0);
+}
 
 if (asJson) {
   console.log(JSON.stringify({ surface, pass: fails.length === 0, fails: fails.length, warns: warns.length, checks }, null, 2));

@@ -196,6 +196,52 @@ These phrases add zero value. Remove every occurrence:
 
 ---
 
+## Keep the Brand's Voice While Editing
+
+An edit can remove every AI tell and also sand off everything that made the piece sound like someone.
+
+- **Make the smallest edit that works.** Fix tells, errors, repetition and tangled sentences. Leave strong lines alone.
+- **Don't polish every paragraph to the same finish.** Even polish is an AI tell.
+- **Keep what the voice file allows:** bluntness, humour, an opinion, an admission, a spoken aside.
+- **The limit:** protect the *brand's* voice, not whatever voice the draft arrived in.
+
+---
+
+## Patterns to Cut
+
+The filler list catches words. These are sentence shapes, and they survive a word-level sweep because each word is fine. Adapted from [no-ai-slop](https://github.com/petergyang/no-ai-slop) (Peter Yang, MIT). The linter checks them from `Tools/ai-patterns.ts`; keep the two in step.
+
+| Check | Level | Looks like | Do this instead |
+|---|---|---|---|
+| `opener_cliche` | FAIL | "Let's dive in", "Buckle up", "In conclusion" | Delete it and make the point |
+| `throat_clearing` | FAIL | "Here's the thing", "Let's be honest" | State the point |
+| `faux_insight` | FAIL | "What nobody tells you", "The part everyone misses" | Let the claim stand on its own |
+| `weasel_attribution` | FAIL | "Studies show", "Experts agree" | Name and link the source, or cut the claim. Never invent one |
+| `importance_puffery` | FAIL | "Marks a pivotal moment", "Plays a vital role" | State the fact: "the first price change since 2019" |
+| `seo_machinery` (articles) | FAIL | "Other articles don't cover", "The competitors we looked at" | Give the insight. Never mention the research |
+| `ai_tells` | WARN | delve, leverage, robust, seamless, crucial, moreover | Use a plain word, unless this one does real work |
+| `weak_phrase` | WARN | "At its core", "The truth is", "In terms of" | Cut it when it delays the point |
+| `colon_reveal` | WARN | "The best part: it learns." | "It learns." Keep colons for lists, labels and quotes |
+| `puff_participle` | WARN | "Adds search, highlighting the team's commitment" | "Adds search, so you can find old drafts" |
+| `fake_strong_verb` | WARN | "Serves as a central hub for" | "Stores" |
+
+Watch for these by eye: "Not a X. Not a Y. A Z." (just say Z), "What if I told you", "Plot twist", and questions you answer yourself.
+
+---
+
+## Closing Lines
+
+- **Delete the fake-profound closer.** If the last line turns the point into a metaphor or a mic-drop, cut it. Don't write a better one. End on the clearest concrete sentence already there.
+- **Delete the recap.** The reader was just there. End on the last real point or the CTA.
+
+---
+
+## Invisible Characters
+
+Zero-width spaces and similar characters arrive by copy and paste. They break keyword matching and word counts, and nobody can see them. Run the linter with `--fix-hidden` on the final file. It keeps the ones that emoji and some languages need.
+
+---
+
 ## Australian English (When Applicable)
 
 When writing for Australian audiences or Australian brands:
