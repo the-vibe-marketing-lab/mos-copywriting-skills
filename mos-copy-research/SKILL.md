@@ -79,7 +79,7 @@ State which avatar, mode, and path you're taking before proceeding.
 **Real TVML sources to mine** (in priority order; swap for the client's sources on other avatars):
 - `skool/dms/` (member DMs, by month) + `skool/dms/members.csv`
 - Member conversations / research artifacts in `business/research/`
-- `business/audience/_shared/avatar.md` + `buyers-journey.md`; `reference/core/audience.md`, `reference/core/offer.md`
+- `business/audience/primary.md`, `business/audience/_shared/avatar.md` + `buyers-journey.md`, `business/offers/<offer>/offer.md`, `business/proof/testimonials.md` (older layout: `reference/core/audience.md`, `reference/core/offer.md`)
 - YouTube comments and competitor comment threads (Apify or Research skill)
 - Reddit / marketing forums (append "forum" to searches; Research skill)
 
@@ -123,7 +123,7 @@ Runs on *every* invocation, full or express. Using the Bank as input, lock via A
 - **One Offer/Objective** — what they get / what this piece is for.
 - **One Action** — the single specific CTA.
 
-Hand these three + the relevant Bank slice (Reader + top IVOC + deeper benefit; **+ objections & decision questions for high-stakes pieces**) to the writing skill / Copywriter agent as the research half of its BRIEF.
+Hand these three + the relevant Bank slice (Reader + top IVOC + deeper benefit; **+ objections & decision questions for high-stakes pieces**) to the writing skill / the `/mos-copywriting` writer as the research half of its BRIEF.
 
 ---
 
@@ -183,14 +183,14 @@ append_only: true
 
 ## Output of this skill (what you pass downstream)
 
-A compact **Research Brief** the calling copywriting skill drops into its BRIEF to the Copywriter agent:
+A compact **Research Brief** the calling copywriting skill drops into its BRIEF to the writer:
 - One Reader (1–2 lines) + awareness/sophistication stage
 - Top 3–6 IVOC quotes (verbatim, ranked) relevant to this piece
 - The deeper benefit (desired self)
 - The locked One Idea / One Offer / One Action
 - **High-stakes pieces also get:** the relevant Before→After, the top Buyer Decision Questions this piece must answer, and the top Objection→Rebuttals.
 
-The Copywriter agent's operating procedure (step 2) expects exactly this. With it, the agent writes in the reader's real words; without it, it must flag the copy as ungrounded.
+The writer's instructions (`mos-copywriting/references/copywriter.md`, step 2) expect exactly this. With it, the writer uses the reader's real words; without it, it stops and asks for research.
 
 ---
 

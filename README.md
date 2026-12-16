@@ -11,7 +11,7 @@ Built by [The Vibe Marketing Lab](https://www.skool.com/the-vibe-marketing-lab) 
 | # | Skill | What it does | Time |
 |---|-------|--------------|------|
 | 1 | `/mos-copy-research` | Runs the 6-step research ladder and builds a compounding Research Bank of real reader language | ~10-20 min |
-| 2 | `/mos-copywriting` | Writes headlines, ads, emails, landing pages, sales letters and VSLs from distilled classic frameworks. Also reviews existing copy | ~3-8 min |
+| 2 | `/mos-copywriting` | Writes headlines, ads, emails, landing pages, sales letters and VSLs from distilled classic frameworks, then runs every draft through the [Humanizer](https://github.com/blader/humanizer) to remove AI-sounding writing. Also reviews existing copy | ~3-8 min |
 | 3 | `/mos-proofread` | Pre-publish QA: code checks for AI tells, links, citations and required wording, then single-lens reviews from strategy to read-aloud. Saves a proofed copy beside your draft | ~2-5 min |
 | + | `/mos-copy-brief` | SEO + GEO content brief as one markdown file: brief tables, a SERP-driven outline, rare primary-source stats and what AI answers cite. Run it before `/mos-copywriting` on any article that needs to rank | ~5-10 min |
 
@@ -20,7 +20,7 @@ Built by [The Vibe Marketing Lab](https://www.skool.com/the-vibe-marketing-lab) 
 ## Prerequisites
 
 1. **Claude Code** with a Claude Pro or Max subscription.
-2. **Your business files** in the project you run from: `reference/core/audience.md` and `reference/core/offer.md` at minimum. `/mos-copy-research` writes its bank to `business/offer/copy-research-bank.md` and the avatar log under `business/audience/_shared/`.
+2. **Your business files** in the project you run from: `business/audience/primary.md` and `business/offers/<offer>/offer.md` at minimum, plus `business/brand/voice.md` so the copy sounds like you. `/mos-onboard` creates them. The older `reference/core/` files still work. `/mos-copy-research` writes its bank to `business/offer/copy-research-bank.md` and the avatar log under `business/audience/_shared/`.
 3. **For `/mos-copy-brief` (optional keys, in the `.env` of the folder you run from):** Python 3.9+, plus
    - `DATAFORSEO_LOGIN` + `DATAFORSEO_PASSWORD` for keyword numbers and Google results (pay as you go, about $0.05-0.12 per brief)
    - `FIRECRAWL_API_KEY` for competitor pages (the free plan covers roughly 100 briefs a month)
@@ -55,5 +55,5 @@ bash setup.sh
 ## Tips
 
 - Paste the actual draft, not a description of it. The proofreader works on words.
-- Keep `reference/proof/testimonials.md` real. Invented testimonials poison the Research Bank.
+- Keep `business/proof/testimonials.md` real. Invented testimonials poison the Research Bank.
 - One reader per piece of copy. If the skill asks who it's for, that's the most important question you'll answer.

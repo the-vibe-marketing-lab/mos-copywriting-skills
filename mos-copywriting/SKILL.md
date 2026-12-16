@@ -18,23 +18,27 @@ Write high-converting copy using distilled frameworks from 5 classic copywriting
 
 ## Step 0: Load Business Context
 
-### If inside a Main Branch repo (has `reference/` folder):
+### If the project has business files
 
-Read these files to ground copy in brand voice and audience:
+You're in a MarketingOS brain when the folder has `.mos/config.yaml` or a `business/` folder. Read whichever of these exist, trying the brain file first:
 
-```
-reference/core/voice.md      -> Tone, channel variations, do/don't
-reference/core/audience.md   -> Who they are, pains, desires, language
-reference/core/offer.md      -> What the product/service is, mechanism
-reference/core/soul.md       -> Why this exists, philosophy, mission
-```
+| What you need | Brain file | Older layout |
+|---|---|---|
+| Voice | `business/brand/voice.md` | `reference/core/voice.md` |
+| Audience | `business/audience/primary.md`, plus other files in `business/audience/` | `reference/core/audience.md` |
+| Offer | `business/offers/<offer>/offer.md` | `reference/core/offer.md` |
+| Brand and mission | `business/brand/brand.md` | `reference/core/soul.md` |
+| Proof | `business/proof/testimonials.md` | `reference/proof/testimonials.md` |
+| Exact wording to keep | `business/brand/required-text.md` | none |
+
+If there's more than one offer, use the one the user named, or ask. A file that still says `TODO` is an empty template: treat it as missing, say so, and ask for what you need.
 
 Also check for a PX avatar workbook for deeper audience language:
 ```
 outputs/px-workbook-*.md     -> Detailed customer avatar with exact language
 ```
 
-### If NOT inside a Main Branch repo:
+### If there are no business files:
 
 Ask the user for:
 1. What product/service is this copy for? (one sentence)
@@ -100,40 +104,52 @@ Wait for the user's answers before proceeding.
 
 Copy is 80% research. This is the one step that must be gated, not trusted. Before generating, you must have **real reader language**, not a generic "marketers" avatar:
 
-1. **Look for a fresh Research Bank.** Check `business/offer/copy-research-bank.md` in your project. If it's populated and `last_refreshed` is within 90 days → load the relevant slice (One Reader + top IVOC quotes for this topic + deeper benefit). If your project keeps its avatar elsewhere, the avatar workbook or the `audience.md` exact-language sections serve the same role.
+1. **Look for a fresh Research Bank.** Check `business/offer/copy-research-bank.md` in your project. If it's populated and `last_refreshed` is within 90 days → load the relevant slice (One Reader + top IVOC quotes for this topic + deeper benefit). If your project keeps its avatar elsewhere, the avatar workbook or the exact-language sections of the audience file serve the same role.
 2. **If no fresh bank/VOC exists → run `/mos-copy-research`** (the 6-step ladder) to build one before writing. High-stakes surfaces (sales page, About, email sequence, offer, VSL) run the full ladder every time.
 3. **Non-bank audiences** (a peer/industry post, a one-off audience not covered by the bank) still need grounding: a researched reader sketch + topic sources. Mine real sources; don't write from a guess.
-4. **Hard rule:** if you genuinely have no real reader language and no research basis, STOP and tell the user — do not ship ungrounded copy. (This mirrors the Copywriter agent's own BLOCKED gate.)
+4. **Hard rule:** if you genuinely have no real reader language and no research basis, STOP and tell the user — do not ship ungrounded copy. (The writer has the same stop.)
 
 Assemble the research half of the BRIEF: One Reader + awareness/sophistication stage, top 3-6 verbatim IVOC quotes, the deeper benefit, and the per-piece One Idea / Offer / Action. For **high-stakes surfaces** (sales/About page, email sequence, offer, VSL), also pull the Transformation & Decision layers from the Bank — the relevant Before→After, the Buyer Decision Questions this piece must answer, and the top Objection→Rebuttals.
 
 ---
 
-## Step 3: Generate Copy — delegate to the Copywriter agent (single door)
+## Step 3: Generate Copy with the bundled writer
 
-**Do NOT write the copy inline, and do NOT spawn ad-hoc writing agents.** All copy is written by the **Copywriter agent** (`Agent(subagent_type="Copywriter")`), which owns the craft, the 4-pass edit (incl. the Flow pass), the friend-not-guru rule, and the master-checklist self-score. Your job here is to assemble a complete BRIEF and spawn it.
-
-Build the BRIEF from everything gathered so far and spawn the agent:
+All copy is written from [`references/copywriter.md`](references/copywriter.md). It ships with this skill, so nothing else needs installing. It covers the craft, the four edits and the checklist score. Your job here is to assemble a complete BRIEF and hand it over:
 
 ```
-Agent(subagent_type="Copywriter", prompt=<<BRIEF>>)
+Agent(subagent_type="general-purpose", prompt="Read ~/.claude/skills/mos-copywriting/references/copywriter.md and follow it exactly. BRIEF: <<BRIEF>>")
 ```
+
+**If you can't start a subagent,** follow `references/copywriter.md` yourself in this session, with the same BRIEF and the same output. Don't skip any of its steps.
 
 The BRIEF must contain:
 - **Surface + format** — the copy type and its hard format rules (e.g. Skool plain text + `===` separators; email subject/preview/body; landing-page section order from `copy-type-blueprints`).
-- **Research half** (from Step 2.5) — One Reader + awareness/sophistication stage, the top verbatim IVOC quotes, the deeper benefit, and the locked One Idea / Offer / Action. This is non-negotiable; without it the agent returns BLOCKED.
-- **Voice spec** — pull from `reference/core/voice.md` (or the repo's voice rule). Practical-teacher, friend-not-guru, AU spelling/idiom where applicable.
+- **Research half** (from Step 2.5) — One Reader + awareness/sophistication stage, the top verbatim IVOC quotes, the deeper benefit, and the locked One Idea / Offer / Action. This is non-negotiable; without it the writer returns BLOCKED.
+- **Voice spec** — the path to the voice file from Step 0, plus its main rules. Practical-teacher, friend-not-guru, AU spelling/idiom where applicable.
 - **Hook structure** the type calls for (e.g. Proof → Promise → Plan; Caples formula family for headlines).
 - **Hard constraints list** — surface format rules, banned hype words, em-dash ≤1, no staccato/anaphoric triad, no thought-leadership reframes, CTA only if intentionally promotional, emoji policy (functional keycaps/structural markers allowed, decorative ≤2).
-- **Reference frameworks to weight** — the files from the Step 1 routing row (the agent loads its own copy brain; just name what matters for this type).
+- **Reference frameworks to weight** — the files from the Step 1 routing row (the writer already loads the playbook, prose rules and checklist; name what else matters for this type).
 
-Scale the BRIEF depth to the copy type (a social post is a tight brief; a sales letter/VSL hands the agent the full blueprint section order, the proof inventory, the offer/guarantee, and pacing requirements). The agent returns `=== DRAFT ===` + `=== CRAFT NOTES ===`. If it returns `=== BLOCKED: NEEDS RESEARCH ===`, go back to Step 2.5 — do not write it yourself.
+Scale the BRIEF depth to the copy type (a social post is a tight brief; a sales letter/VSL hands the writer the full blueprint section order, the proof inventory, the offer/guarantee, and pacing requirements). The writer returns `=== DRAFT ===` + `=== CRAFT NOTES ===`. If it returns `=== BLOCKED: NEEDS RESEARCH ===`, go back to Step 2.5 — do not write around it.
+
+---
+
+## Step 3.5: Humanize (MANDATORY on every draft)
+
+Every draft goes through this before the quality gate, whatever its length. The user doesn't have to ask.
+
+1. Read [`references/humanizer-for-copy.md`](references/humanizer-for-copy.md), then [`references/humanizer.md`](references/humanizer.md). The first one wins where they disagree: it protects the offer, proof, CTA and real objections, and it bans adding facts.
+2. Run the pass on the `=== DRAFT ===` text yourself. If you also wrote the draft, reread it from the top as a stranger would before you start.
+3. Keep the two or three line summary of what changed for the user.
+
+Any later rewrite of more than a line or two, including fixes from Step 4, gets the same pass.
 
 ---
 
 ## Step 4: Quality Gate (deterministic linter THEN checklist)
 
-**4a. Deterministic anti-slop linter (run first, on the returned draft).** Format/voice rules resist prompting, so verify them in code rather than trusting the agent's self-score:
+**4a. Deterministic anti-slop linter (run first, on the humanized draft).** Format/voice rules resist prompting, so verify them in code rather than trusting the writer's self-score:
 
 ```
 bun ~/.claude/skills/mos-copywriting/Tools/lint-copy.ts <draft-file> --surface <article|skool|x|linkedin|email|about|generic|spoken> --body-only
@@ -159,7 +175,7 @@ It checks: em-dash ≤1, staccato/anaphoric triad, thought-leadership reframe, b
 
 **If any tier scores below passing:** Fix the specific failing checks and re-run that tier.
 
-Present the checklist results to the user with the final copy.
+Present the final copy to the user with the checklist results and the humanizer summary. For anything about to be published, suggest `/mos-proofread` next.
 
 ---
 
@@ -174,10 +190,11 @@ product: [product/service name]
 audience: [one-line audience description]
 frameworks: [which reference files were used]
 checklist-score: [Tier scores, e.g. "T1: 9/10 | T2: 8/9 | T3: 10/12"]
+humanizer: [version, and what changed in a few words]
 date: [YYYY-MM-DD]
 ---
 
-# [Copy Type] — [Product/Slug]
+# [Copy Type]: [Product/Slug]
 
 [The copy]
 
@@ -198,16 +215,17 @@ When the user says "review my copy" or "critique this":
 
 1. Ask them to paste the copy or provide a file path
 2. **Run the deterministic linter first:** `bun ~/.claude/skills/mos-copywriting/Tools/lint-copy.ts <file> --surface <surface> --body-only`. Its FAILs/WARNs are objective findings — fold them into the review (em-dashes, triads, reframes, hype, filler, markdown leakage) so you don't miss the mechanical tells.
-3. Load `master-checklist`, `sugarman-elements`, `ogilvy-body-copy`, `prose-craft-rules`
+3. Load `master-checklist`, `sugarman-elements`, `ogilvy-body-copy`, `prose-craft-rules`, `humanizer-for-copy`, `humanizer`
 4. Determine the copy type from context
 5. Run ALL 5 tiers of the master checklist
-5. Score each tier
-6. Identify the top 3-5 weaknesses with specific line references
-7. For each weakness, provide:
+6. Score each tier
+7. List the humanizer patterns you find, skipping the ones `humanizer-for-copy` says to keep. Your own rewrite suggestions must pass it too
+8. Identify the top 3-5 weaknesses with specific line references
+9. For each weakness, provide:
    - What's wrong (cite the framework principle being violated)
    - A specific rewrite suggestion
    - Why the rewrite is better
-8. Rate overall: **Strong** (all tiers passing) / **Needs Work** (1-2 tiers below) / **Rewrite** (3+ tiers below)
+10. Rate overall: **Strong** (all tiers passing) / **Needs Work** (1-2 tiers below) / **Rewrite** (3+ tiers below)
 
 ---
 
@@ -229,11 +247,17 @@ All stored in `~/.claude/skills/mos-copywriting/references/`:
 | `master-checklist.md` | All 5 books + writer feedback | 5-tier quality gate, tiered by copy type |
 | `prose-craft-rules.md` | Writer feedback + production rules | Anti-AI prose rules for WRITTEN copy: punctuation bans, repetition, empathy, specificity, EEAT signals |
 | `spoken-script-rules.md` | The script-vs-copy split + Kallaway/Hormozi voice study (2026-06-11) | Voice rules for SPOKEN scripts: oral devices encouraged, shared clarity engine, functional-vs-decorative test |
+| `copywriter.md` | In-house | The writer's instructions: research check, hook, four edits, output format. Used in Step 3 |
+| `copy-that-modern-playbook.md` | The Copywriting Megacourse (Copy That!) | Awareness and sophistication stages, one idea, hooks, body structure, editing. The writer reads it every time |
+| `humanizer.md` | [blader/humanizer](https://github.com/blader/humanizer) v5.0.0, MIT | 26 AI-writing patterns with examples. Unedited upstream copy, used in Step 3.5 |
+| `humanizer-for-copy.md` | In-house | What the humanizer must leave alone in marketing copy. Wins over `humanizer.md` |
 | `copy-type-blueprints.md` | Synthesized | Structural skeletons with framework attribution |
 
 ---
 
 ## Scripting mode — applying these frameworks to a YouTube outline
+
+Run Step 3.5 with its read-aloud rules on every spoken line you write in this mode.
 
 When invoked in scripting mode by a video-scripting skill ("scripting mode: apply persuasion frameworks to this locked YouTube outline using the Reader Brief"), you're not writing a sales page — you're hardening a **spoken, dot-point** YouTube outline (Hook / Build Up / Value / Payoff / CTA). The frameworks still apply, adapted:
 

@@ -41,5 +41,6 @@ Each skill is a flat top-level folder with a `SKILL.md` (the skill prompt) and, 
 - Keep README.md current when adding or renaming a skill, then re-run `setup.sh`
 - Test every skill without any private infrastructure before pushing
 - Run `bun test` after changing anything in a `Tools/` folder
+- `mos-copywriting/references/humanizer.md` is an unedited upstream copy. Put our own rules in `humanizer-for-copy.md`, never in that file
 
 > **Third-party framework rule.** `mos-copywriting` draws on published works by Joseph Sugarman, Dan Kennedy, David Ogilvy, John Caples and Gary Halbert. Every `references/` file carries its own `Source:` line and the SKILL.md carries an independent-implementation notice. Do NOT add verbatim extracts or redistributable reproductions of those books.
