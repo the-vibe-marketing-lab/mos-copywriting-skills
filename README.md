@@ -12,7 +12,7 @@ Built by [The Vibe Marketing Lab](https://www.skool.com/the-vibe-marketing-lab) 
 |---|-------|--------------|------|
 | 1 | `/mos-copy-research` | Runs the 6-step research ladder and builds a compounding Research Bank of real reader language | ~10-20 min |
 | 2 | `/mos-copywriting` | Writes headlines, ads, emails, landing pages, sales letters and VSLs from distilled classic frameworks. Also reviews existing copy | ~3-8 min |
-| 3 | `/mos-proofread` | QA pass: ordered single-lens reviews (strategy, structure, clarity, cut, voice, mechanics, read-aloud) returning line-referenced rewrites | ~2-5 min |
+| 3 | `/mos-proofread` | Pre-publish QA: code checks for AI tells, links, citations and required wording, then single-lens reviews from strategy to read-aloud. Saves a proofed copy beside your draft | ~2-5 min |
 | + | `/mos-copy-brief` | SEO + GEO content brief as one markdown file: brief tables, a SERP-driven outline, rare primary-source stats and what AI answers cite. Run it before `/mos-copywriting` on any article that needs to rank | ~5-10 min |
 
 `/mos-copywriting` gates on real reader language, so `/mos-copy-research` is not optional for anything high-stakes. The research compounds: every run appends to an Avatar Knowledge Log and re-synthesises the Research Bank, so the second sales page starts further ahead than the first.
@@ -26,6 +26,9 @@ Built by [The Vibe Marketing Lab](https://www.skool.com/the-vibe-marketing-lab) 
    - `FIRECRAWL_API_KEY` for competitor pages (the free plan covers roughly 100 briefs a month)
    - or `APIFY_TOKEN` as a fallback for both (no keyword numbers)
    - or nothing: the free version uses Claude's own search and says what it couldn't measure.
+4. **For the checkers in `/mos-proofread` and `/mos-copywriting`:** [Bun](https://bun.sh). Without it, Claude does those checks by eye.
+5. **For Google Doc comments (optional):** the [`gws` CLI](https://github.com/googleworkspace/cli), signed in to your Google account.
+6. **If your copy needs exact wording, such as a disclaimer (optional):** put it in `business/brand/required-text.md`, with a `## Label` heading above each block. `/mos-proofread` fails any article that changes it.
 
 ## Install
 
@@ -47,7 +50,7 @@ bash setup.sh
 
 1. **`/mos-copy-research`** before writing anything important. Tell it which offer and which reader. It works down the ladder (your own files, testimonials, reviews, forums, competitor copy, interviews) and locks the One Reader, the transformation map and the exact phrases you'll write with.
 2. **`/mos-copywriting`** with the surface you need: "write the landing page for X", "five headlines for this email", "review this ad". It reads the Research Bank first and tells you if the bank is too thin to write from.
-3. **`/mos-proofread`** on the draft: "proofread this", "is this ready to ship". You get a scored pass per lens and rewrites you can apply line by line.
+3. **`/mos-proofread`** on the draft: "proofread this", "is this ready to ship". You get a score per lens, rewrites and a proofed copy saved beside your draft. Ask "is this AI slop?" to get the patterns listed without any edits. Hand it a Google Doc link and it can leave the notes as comments for your writer.
 
 ## Tips
 
